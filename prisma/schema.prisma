@@ -1,0 +1,67 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Each user has their own habits and garden.
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  habits Habit[]
+  garden Garden?
+}
+
+// Habits created by individual users.
+model Habit {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  category    String
+  xpReward    Int      @default(10)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  logs HabitLog[]
+
+  @@index([userId])
+}
+
+// One record for each habit completion.
+model HabitLog {
+  id          String   @id @default(cuid())
+  completedAt DateTime @default(now())
+  date        DateTime @db.Date
+  xpEarned    Int      @default(10)
+
+  habitId String
+  habit   Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, date])
+  @@index([date])
+}
+
+// Each user has one garden.
+model Garden {
+  id        String   @id @default(cuid())
+  totalXP   Int      @default(0)
+  level     Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
